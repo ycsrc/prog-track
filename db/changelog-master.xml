@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.0.xsd">
+
+    <!-- 
+    ============================================================================
+    Liquibase 主变更日志文件
+    描述: 管理所有数据库变更的主文件
+    ============================================================================
+    -->
+
+    <!-- 包含迁移脚本 -->
+    <include file="migrations/V1__create_schema.sql" relativeToChangelogFile="true"/>
+    <include file="migrations/V2__insert_initial_data.sql" relativeToChangelogFile="true"/>
+
+    <!-- 
+    ============================================================================
+    使用说明:
+    
+    1. 此文件是 Liquibase 的主变更日志文件
+    2. 新的变更应该添加为新的 include 条目或 changeSet
+    3. 每个变更集应该有唯一的 id 和 author
+    4. 建议使用外部 SQL 文件以保持结构清晰
+    
+    示例添加新变更:
+    <include file="migrations/V3__add_new_feature.sql" relativeToChangelogFile="true"/>
+    ============================================================================
+    -->
+
+</databaseChangeLog>
