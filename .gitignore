@@ -5,6 +5,7 @@ vendor/
 # Build outputs
 dist/
 build/
+target/
 *.pyc
 *.pyo
 __pycache__/
@@ -16,6 +17,7 @@ __pycache__/
 # IDE and editor files
 .vscode/
 .idea/
+*.iml
 *.swp
 *.swo
 *~
@@ -45,3 +47,14 @@ Desktop.ini
 tmp/
 temp/
 *.tmp
+
+# Maven
+.mvn/
+mvnw
+mvnw.cmd
+
+# Spring Boot
+HELP.md
+
+# Compiled class files
+out/
