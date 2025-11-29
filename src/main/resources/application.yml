@@ -1,29 +1,21 @@
 spring:
   application:
-    name: progtrack
-  profiles:
-    active: dev
+    name: project-management-system
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/project_management?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    username: root
+    password: root
   jackson:
     time-zone: GMT+8
     date-format: yyyy-MM-dd HH:mm:ss
-    serialization:
-      write-dates-as-timestamps: false
     default-property-inclusion: non_null
 
-server:
-  port: 8080
-  servlet:
-    context-path: /api
-    encoding:
-      charset: UTF-8
-      enabled: true
-      force: true
-
+# MyBatis-Plus Configuration
 mybatis-plus:
   configuration:
     map-underscore-to-camel-case: true
-    cache-enabled: false
-    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
   global-config:
     db-config:
       id-type: auto
@@ -31,30 +23,25 @@ mybatis-plus:
       logic-delete-value: 1
       logic-not-delete-value: 0
   mapper-locations: classpath*:/mapper/**/*.xml
-  type-aliases-package: com.progtrack.entity
 
-sa-token:
-  token-name: Authorization
-  token-prefix: Bearer
-  timeout: 86400
-  is-concurrent: true
-  is-share: false
-  is-log: true
-  token-style: uuid
+# Knife4j Configuration
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
+  basic:
+    enable: false
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info
-  endpoint:
-    health:
-      show-details: when-authorized
+# Server Configuration
+server:
+  port: 8080
+  servlet:
+    context-path: /api
 
+# Logging Configuration
 logging:
   level:
-    root: INFO
-    com.progtrack: DEBUG
+    com.project.management: debug
+    com.baomidou.mybatisplus: debug
   pattern:
-    console: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n'
-    file: '%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{50} - %msg%n'
+    console: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{50} - %msg%n"
