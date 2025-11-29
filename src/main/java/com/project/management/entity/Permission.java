@@ -1,81 +1,60 @@
 package com.project.management.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 
 /**
  * 权限实体
  */
+@Entity
+@Table(name = "sys_permission")
 @Data
-@TableName("sys_permission")
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Permission implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 权限ID
-     */
-    @TableId(type = IdType.AUTO)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * 权限名称
-     */
-    private String permissionName;
-
-    /**
-     * 权限编码
-     */
+    @Column(nullable = false, unique = true, length = 100)
     private String permissionCode;
 
-    /**
-     * 资源类型:menu-菜单,button-按钮,api-接口
-     */
-    private String resourceType;
+    @Column(nullable = false, length = 100)
+    private String permissionName;
 
-    /**
-     * 资源路径
-     */
-    private String resourcePath;
-
-    /**
-     * 请求方法:GET,POST,PUT,DELETE
-     */
-    private String method;
-
-    /**
-     * 权限描述
-     */
+    @Column(length = 200)
     private String description;
 
-    /**
-     * 父权限ID
-     */
-    private Long parentId;
+    @Column(length = 50)
+    private String resourceType;
 
-    /**
-     * 排序
-     */
-    private Integer sortOrder;
+    @Column(length = 200)
+    private String resourcePath;
 
-    /**
-     * 删除标记:0-未删除,1-已删除
-     */
-    @TableLogic
-    private Integer deleted;
-
-    /**
-     * 创建时间
-     */
-    @TableField(fill = FieldFill.INSERT)
+    @Column(name = "create_time", updatable = false)
     private LocalDateTime createTime;
 
-    /**
-     * 更新时间
-     */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @Column(name = "update_time")
     private LocalDateTime updateTime;
+
+    @PrePersist
+    protected void onCreate() {
+        createTime = LocalDateTime.now();
+        updateTime = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updateTime = LocalDateTime.now();
+    }
 }

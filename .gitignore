@@ -4,9 +4,6 @@ vendor/
 
 # Maven
 target/
-!.mvn/wrapper/maven-wrapper.jar
-!**/src/main/**/target/
-!**/src/test/**/target/
 pom.xml.tag
 pom.xml.releaseBackup
 pom.xml.versionsBackup
@@ -20,7 +17,6 @@ buildNumber.properties
 # Build outputs
 dist/
 build/
-target/
 *.pyc
 *.pyo
 __pycache__/
@@ -28,12 +24,11 @@ __pycache__/
 *.jar
 *.war
 *.ear
-*.nar
+!.mvn/wrapper/maven-wrapper.jar
 
 # IDE and editor files
 .vscode/
 .idea/
-*.iml
 *.swp
 *.swo
 *~
@@ -63,14 +58,3 @@ Desktop.ini
 tmp/
 temp/
 *.tmp
-
-# Maven
-.mvn/
-mvnw
-mvnw.cmd
-
-# Spring Boot
-HELP.md
-
-# Compiled class files
-out/

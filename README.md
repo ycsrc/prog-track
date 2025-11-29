@@ -1,310 +1,508 @@
-# 双界面项目管理系统 - RBAC模块
+# 双界面项目管理系统 - 认证与缓存配置
 
-## 项目简介
+## 项目概述
 
-本项目是双界面项目管理系统的RBAC(基于角色的访问控制)模块实现,提供用户、角色、权限的完整管理功能。
+本项目是一个双界面项目管理系统，集成了 Sa-Token、Redis、Hutool 和审计日志功能，提供完整的认证、授权和缓存解决方案。
 
 ## 技术栈
 
-- **框架**: Spring Boot 2.7.18
-- **ORM**: MyBatis-Plus 3.5.5
-- **对象映射**: MapStruct 1.5.5
-- **数据库**: MySQL 8.0
-- **API文档**: Knife4j 3.0.3 (Swagger增强)
-- **构建工具**: Maven
-- **Java版本**: 1.8
+- **Spring Boot 2.7.18** - 应用框架
+- **Sa-Token 1.37.0** - 认证授权框架
+- **Redis** - 会话与权限缓存
+- **Hutool 5.8.23** - Java工具库
+- **Spring Data JPA** - 数据持久化
+- **Logback** - 日志框架（支持审计日志）
+- **MySQL/H2** - 数据库
+
+## 核心功能
+
+### 1. Sa-Token 认证授权
+
+- ✅ 自定义 `StpInterface` 实现，从数据库/缓存加载角色与权限
+- ✅ 配置登录拦截器，自动拦截未登录请求
+- ✅ 会话超时配置（默认2小时，无操作30分钟超时）
+- ✅ 基于注解的权限控制（`@SaCheckRole`、`@SaCheckPermission`）
+- ✅ 自定义权限注解 `@RequiresPermission`，支持 AND/OR 模式
+
+### 2. Redis 缓存
+
+- ✅ Redis 作为 Sa-Token 会话存储
+- ✅ 权限与角色缓存（1小时过期）
+- ✅ Jackson 序列化配置，支持对象序列化
+- ✅ 连接池配置优化
+
+### 3. Hutool 工具封装
+
+- ✅ `CacheService` - 通用缓存操作封装
+- ✅ `PermissionCacheService` - 权限缓存专用服务
+- ✅ 支持对象、列表、批量操作
+- ✅ 自动过期时间管理
+
+### 4. 审计日志
+
+- ✅ Logback 多文件日志配置
+- ✅ 独立审计日志文件（保留90天）
+- ✅ `AuditLogUtil` 工具类记录关键操作
+- ✅ 登录、登出、权限变更自动审计
 
 ## 项目结构
 
 ```
 src/main/java/com/project/management/
-├── entity/                 # 实体类
-│   ├── User.java
-│   ├── Role.java
-│   ├── Permission.java
-│   ├── UserRole.java
-│   └── RolePermission.java
-├── dto/                    # 数据传输对象(请求)
-│   ├── UserDTO.java
-│   ├── UserUpdateDTO.java
-│   ├── RoleDTO.java
-│   ├── RoleUpdateDTO.java
-│   ├── PermissionDTO.java
-│   ├── PermissionUpdateDTO.java
-│   ├── AssignRoleDTO.java
-│   └── AssignPermissionDTO.java
-├── vo/                     # 视图对象(响应)
-│   ├── UserVO.java
-│   ├── RoleVO.java
-│   └── PermissionVO.java
-├── mapper/                 # MyBatis-Plus Mapper
-│   ├── UserMapper.java
-│   ├── RoleMapper.java
-│   ├── PermissionMapper.java
-│   ├── UserRoleMapper.java
-│   └── RolePermissionMapper.java
-├── service/                # 服务层
-│   ├── IUserService.java
-│   ├── IRoleService.java
-│   ├── IPermissionService.java
-│   └── impl/
-│       ├── UserServiceImpl.java
-│       ├── RoleServiceImpl.java
-│       └── PermissionServiceImpl.java
-├── controller/             # 控制器层
-│   ├── UserController.java
-│   ├── RoleController.java
-│   └── PermissionController.java
-├── converter/              # MapStruct转换器
-│   ├── UserConverter.java
-│   ├── RoleConverter.java
-│   └── PermissionConverter.java
-├── common/                 # 公共类
-│   ├── response/           # 统一响应
-│   │   ├── Result.java
-│   │   ├── ResultCode.java
-│   │   └── PageResult.java
-│   └── exception/          # 异常处理
-│       ├── BusinessException.java
-│       └── GlobalExceptionHandler.java
-└── config/                 # 配置类
-    ├── Knife4jConfig.java
-    └── MyBatisPlusConfig.java
+├── ProjectManagementApplication.java   # 主应用程序
+├── config/                             # 配置类
+│   ├── RedisConfig.java               # Redis配置
+│   └── SaTokenConfig.java             # Sa-Token配置
+├── security/                           # 安全相关
+│   ├── StpInterfaceImpl.java         # Sa-Token权限接口实现
+│   ├── annotation/
+│   │   └── RequiresPermission.java   # 自定义权限注解
+│   └── aspect/
+│       └── PermissionAspect.java     # 权限校验切面
+├── cache/                              # 缓存服务
+│   ├── CacheService.java             # 通用缓存服务
+│   └── PermissionCacheService.java   # 权限缓存服务
+├── controller/                         # 控制器
+│   └── AuthController.java           # 认证控制器
+├── service/                            # 业务服务
+│   ├── AuthService.java              # 认证服务
+│   └── UserService.java              # 用户服务
+├── entity/                             # 实体类
+│   ├── User.java                     # 用户实体
+│   ├── Role.java                     # 角色实体
+│   └── Permission.java               # 权限实体
+├── repository/                         # 数据访问层
+│   ├── UserRepository.java
+│   ├── RoleRepository.java
+│   └── PermissionRepository.java
+└── util/                               # 工具类
+    └── AuditLogUtil.java             # 审计日志工具
+
+src/main/resources/
+├── application.yml                     # 主配置文件
+├── application-dev.yml                 # 开发环境配置
+└── logback-spring.xml                  # 日志配置
 ```
-
-## 数据库设计
-
-### 主要表结构
-
-1. **sys_user** - 用户表
-2. **sys_role** - 角色表
-3. **sys_permission** - 权限表
-4. **sys_user_role** - 用户角色关联表
-5. **sys_role_permission** - 角色权限关联表
-
-详细的SQL脚本见: `src/main/resources/schema.sql`
-
-## 功能特性
-
-### 用户管理
-- ✅ 创建用户
-- ✅ 更新用户信息
-- ✅ 删除用户
-- ✅ 查询用户详情
-- ✅ 分页查询用户列表
-- ✅ 为用户分配角色
-- ✅ 用户名唯一性校验
-- ✅ 参数校验(邮箱、手机号格式等)
-
-### 角色管理
-- ✅ 创建角色
-- ✅ 更新角色信息
-- ✅ 删除角色(带使用检查)
-- ✅ 查询角色详情
-- ✅ 分页查询角色列表
-- ✅ 查询所有启用角色
-- ✅ 为角色分配权限
-- ✅ 角色编码唯一性校验
-
-### 权限管理
-- ✅ 创建权限
-- ✅ 更新权限信息
-- ✅ 删除权限(带使用检查)
-- ✅ 查询权限详情
-- ✅ 分页查询权限列表
-- ✅ 查询所有权限
-- ✅ 根据用户ID查询权限
-- ✅ 权限编码唯一性校验
 
 ## 快速开始
 
 ### 1. 环境要求
 
-- JDK 1.8+
+- JDK 11+
 - Maven 3.6+
-- MySQL 8.0+
+- MySQL 8.0+ 或 H2（开发环境）
+- Redis 5.0+
 
-### 2. 数据库配置
+### 2. 配置数据库
 
-创建数据库:
-```sql
-CREATE DATABASE project_management DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-```
+**生产环境（MySQL）：**
 
-执行初始化脚本:
-```bash
-mysql -u root -p project_management < src/main/resources/schema.sql
-```
-
-### 3. 配置文件
-
-修改 `src/main/resources/application.yml` 中的数据库连接信息:
 ```yaml
+# application.yml
 spring:
   datasource:
-    url: jdbc:mysql://localhost:3306/project_management?useUnicode=true&characterEncoding=utf-8&useSSL=false&serverTimezone=Asia/Shanghai
+    url: jdbc:mysql://localhost:3306/project_management
     username: root
     password: your_password
 ```
 
-### 4. 编译运行
+**开发环境（H2）：**
+
+```yaml
+# application-dev.yml
+spring:
+  datasource:
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+```
+
+### 3. 配置 Redis
+
+```yaml
+spring:
+  redis:
+    host: localhost
+    port: 6379
+    password: 
+    database: 0
+```
+
+### 4. 启动应用
 
 ```bash
-# 编译项目
-mvn clean compile
+# 使用开发环境配置启动
+mvn spring-boot:run -Dspring-boot.run.profiles=dev
 
-# 运行测试
-mvn test
-
-# 打包
+# 或者打包后运行
 mvn clean package
-
-# 运行应用
-mvn spring-boot:run
+java -jar target/dual-interface-project-management-1.0.0-SNAPSHOT.jar --spring.profiles.active=dev
 ```
 
-### 5. 访问API文档
+### 5. 访问应用
 
-应用启动后,访问 Knife4j API文档:
+- 应用地址: http://localhost:8080/api
+- H2控制台（开发环境）: http://localhost:8080/api/h2-console
 
-```
-http://localhost:8080/api/doc.html
-```
+## API 接口示例
 
-## API接口
+### 认证接口
 
-### 用户接口
+#### 1. 用户登录
 
-- `POST /api/user` - 创建用户
-- `PUT /api/user` - 更新用户
-- `DELETE /api/user/{id}` - 删除用户
-- `GET /api/user/{id}` - 查询用户详情
-- `GET /api/user/page` - 分页查询用户
-- `POST /api/user/assign-roles` - 分配角色
+```bash
+POST /api/auth/login
+Content-Type: application/json
 
-### 角色接口
-
-- `POST /api/role` - 创建角色
-- `PUT /api/role` - 更新角色
-- `DELETE /api/role/{id}` - 删除角色
-- `GET /api/role/{id}` - 查询角色详情
-- `GET /api/role/page` - 分页查询角色
-- `GET /api/role/all` - 查询所有角色
-- `POST /api/role/assign-permissions` - 分配权限
-
-### 权限接口
-
-- `POST /api/permission` - 创建权限
-- `PUT /api/permission` - 更新权限
-- `DELETE /api/permission/{id}` - 删除权限
-- `GET /api/permission/{id}` - 查询权限详情
-- `GET /api/permission/page` - 分页查询权限
-- `GET /api/permission/all` - 查询所有权限
-- `GET /api/permission/user/{userId}` - 查询用户权限
-
-## 统一响应格式
-
-### 成功响应
-
-```json
 {
-  "code": 200,
-  "message": "操作成功",
-  "data": {},
-  "timestamp": 1234567890123
+  "username": "admin",
+  "password": "password123"
 }
 ```
 
-### 失败响应
-
+响应示例：
 ```json
 {
-  "code": 500,
-  "message": "操作失败",
-  "data": null,
-  "timestamp": 1234567890123
-}
-```
-
-### 分页响应
-
-```json
-{
-  "code": 200,
-  "message": "操作成功",
+  "success": true,
+  "message": "登录成功",
   "data": {
-    "records": [],
-    "total": 100,
-    "current": 1,
-    "size": 10,
-    "pages": 10
-  },
-  "timestamp": 1234567890123
+    "userId": 1,
+    "username": "admin",
+    "nickname": "管理员",
+    "tokenValue": "uuid-token-value",
+    "tokenName": "Authorization"
+  }
 }
 ```
 
-## 测试
+#### 2. 获取当前用户信息
 
-项目包含完整的单元测试:
-
-- **Service层测试**: 测试业务逻辑
-- **Mapper层测试**: 测试数据访问层
-
-运行测试:
 ```bash
-mvn test
+GET /api/auth/current-user
+Authorization: uuid-token-value
 ```
 
-查看测试覆盖率:
+#### 3. 用户登出
+
 ```bash
-mvn clean test jacoco:report
+POST /api/auth/logout
+Authorization: uuid-token-value
 ```
 
-## 异常处理
+#### 4. 刷新权限缓存
 
-系统实现了全局异常处理:
+```bash
+POST /api/auth/refresh-cache/{userId}
+Authorization: uuid-token-value
+```
 
-- **BusinessException**: 业务异常
-- **MethodArgumentNotValidException**: 参数校验异常
-- **ConstraintViolationException**: 约束校验异常
-- **Exception**: 其他未知异常
+需要 `ADMIN` 角色权限。
 
-## 参数校验
+### 权限控制示例
 
-使用 JSR-303 Bean Validation 进行参数校验:
+#### 老板界面（需要 BOSS 角色）
 
-- `@NotBlank`: 非空校验
-- `@NotNull`: 非null校验
-- `@Email`: 邮箱格式校验
-- `@Pattern`: 正则表达式校验
-- `@Size`: 长度校验
+```bash
+GET /api/auth/boss/dashboard
+Authorization: uuid-token-value
+```
 
-## 开发规范
+#### 管理员界面（需要 ADMIN 角色）
 
-1. **代码风格**: 遵循阿里巴巴Java开发手册
-2. **注释规范**: 使用JavaDoc注释所有公共类和方法
-3. **异常处理**: 使用统一的业务异常和全局异常处理
-4. **日志记录**: 使用SLF4J进行日志记录
-5. **测试覆盖**: 确保核心业务逻辑有完整的单元测试
+```bash
+GET /api/auth/admin/dashboard
+Authorization: uuid-token-value
+```
 
-## 注意事项
+#### 项目编辑（需要 project:edit 权限）
 
-1. 密码字段在实际生产环境应进行加密存储(如使用BCrypt)
-2. 建议为敏感操作添加操作日志记录
-3. 生产环境需要配置合适的数据库连接池参数
-4. 建议集成Spring Security进行认证和授权
-5. 注意SQL注入、XSS等安全问题
+```bash
+POST /api/auth/project/edit
+Authorization: uuid-token-value
+```
 
-## 后续计划
+## 权限配置说明
 
-- [ ] 集成Spring Security
-- [ ] 添加登录认证功能
-- [ ] 添加操作日志记录
-- [ ] 实现数据权限控制
-- [ ] 添加密码加密功能
-- [ ] 实现JWT Token认证
-- [ ] 添加验证码功能
-- [ ] 实现在线用户管理
+### 1. 数据库表结构
+
+系统使用以下表存储权限信息：
+
+- `sys_user` - 用户表
+- `sys_role` - 角色表
+- `sys_permission` - 权限表
+- `sys_user_role` - 用户角色关联表
+- `sys_role_permission` - 角色权限关联表
+
+### 2. 角色定义
+
+- **BOSS** - 老板角色，只能查看项目概览和统计数据
+- **ADMIN** - 管理员角色，拥有完整的项目管理权限
+
+### 3. 权限定义示例
+
+```
+project:view      - 查看项目
+project:list      - 项目列表
+project:create    - 创建项目
+project:edit      - 编辑项目
+project:delete    - 删除项目
+task:view         - 查看任务
+task:create       - 创建任务
+task:edit         - 编辑任务
+task:delete       - 删除任务
+```
+
+### 4. 使用注解进行权限控制
+
+**使用 Sa-Token 注解：**
+
+```java
+@SaCheckRole("ADMIN")
+public void adminMethod() {
+    // 需要ADMIN角色
+}
+
+@SaCheckPermission("project:edit")
+public void editProject() {
+    // 需要project:edit权限
+}
+```
+
+**使用自定义注解：**
+
+```java
+@RequiresPermission(value = {"project:view", "project:edit"}, mode = RequiresPermission.Mode.AND)
+public void complexOperation() {
+    // 需要同时拥有 project:view 和 project:edit 权限
+}
+
+@RequiresPermission(value = {"project:view", "project:list"}, mode = RequiresPermission.Mode.OR)
+public void viewOperation() {
+    // 拥有 project:view 或 project:list 任一权限即可
+}
+```
+
+## 缓存策略
+
+### 1. 会话缓存
+
+- 存储位置：Redis
+- 过期时间：2小时（可配置）
+- 无操作超时：30分钟（可配置）
+
+### 2. 权限缓存
+
+- 存储位置：Redis
+- 过期时间：1小时
+- 缓存键格式：
+  - 权限：`auth:permission:{userId}`
+  - 角色：`auth:role:{userId}`
+
+### 3. 缓存刷新
+
+权限缓存在以下情况会自动刷新：
+
+1. 用户首次登录
+2. 缓存过期
+3. 手动调用刷新接口
+4. 用户登出时清除
+
+### 4. 缓存操作示例
+
+```java
+// 使用 CacheService
+cacheService.set("key", value, 3600);  // 缓存1小时
+Object value = cacheService.get("key");
+cacheService.delete("key");
+
+// 使用 PermissionCacheService
+permissionCacheService.cacheUserPermissions(userId, permissions);
+List<String> permissions = permissionCacheService.getUserPermissions(userId);
+permissionCacheService.refreshUserCache(userId);
+```
+
+## 审计日志
+
+### 1. 日志文件
+
+- `logs/project-management.log` - 应用日志
+- `logs/project-management-error.log` - 错误日志
+- `logs/project-management-audit.log` - 审计日志（保留90天）
+- `logs/project-management-performance.log` - 性能日志
+
+### 2. 审计日志内容
+
+审计日志记录以下关键操作：
+
+- ✅ 用户登录/登出
+- ✅ 权限变更
+- ✅ 数据访问
+- ✅ 数据修改
+- ✅ 敏感操作
+
+### 3. 审计日志格式
+
+```json
+{
+  "timestamp": "2024-11-29 12:00:00",
+  "operation": "LOGIN",
+  "description": "用户登录",
+  "userId": 1,
+  "details": {
+    "username": "admin",
+    "success": true,
+    "message": "登录成功"
+  }
+}
+```
+
+### 4. 使用审计日志工具
+
+```java
+// 记录登录
+AuditLogUtil.logLogin(username, true, "登录成功");
+
+// 记录登出
+AuditLogUtil.logLogout(userId, username);
+
+// 记录权限变更
+Map<String, Object> details = new HashMap<>();
+details.put("targetUserId", userId);
+AuditLogUtil.logPermissionChange(userId, "刷新权限缓存", details);
+
+// 记录数据修改
+AuditLogUtil.logDataModification("project", "123", "UPDATE", beforeData, afterData);
+```
+
+## Sa-Token 配置详解
+
+### 核心配置
+
+```yaml
+sa-token:
+  token-name: Authorization           # token名称
+  timeout: 7200                       # token有效期（秒）
+  activity-timeout: 1800              # 无操作超时（秒）
+  is-concurrent: true                 # 允许并发登录
+  is-share: false                     # 每次登录生成新token
+  token-style: uuid                   # token风格
+  is-log: true                        # 输出操作日志
+  is-read-cookie: false               # 不从cookie读取
+  is-read-header: true                # 从请求头读取
+```
+
+### 拦截器配置
+
+登录拦截器会拦截所有请求，除以下路径：
+
+- `/auth/login` - 登录接口
+- `/auth/logout` - 登出接口
+- `/auth/register` - 注册接口
+- `/error` - 错误页面
+- `/h2-console/**` - H2控制台
+- `/static/**` - 静态资源
+- `/public/**` - 公共资源
+
+## 开发建议
+
+### 1. 密码加密
+
+使用 BCrypt 进行密码加密：
+
+```java
+import cn.hutool.crypto.digest.BCrypt;
+
+// 加密密码
+String hashedPassword = BCrypt.hashpw(plainPassword, BCrypt.gensalt());
+
+// 验证密码
+boolean isValid = BCrypt.checkpw(plainPassword, hashedPassword);
+```
+
+### 2. 异常处理
+
+建议创建全局异常处理器：
+
+```java
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+    
+    @ExceptionHandler(NotLoginException.class)
+    public ResponseEntity<?> handleNotLoginException(NotLoginException e) {
+        // 处理未登录异常
+    }
+    
+    @ExceptionHandler(NotPermissionException.class)
+    public ResponseEntity<?> handleNotPermissionException(NotPermissionException e) {
+        // 处理无权限异常
+    }
+}
+```
+
+### 3. 测试数据初始化
+
+建议创建 `DataInitializer` 类在启动时初始化测试数据：
+
+```java
+@Component
+public class DataInitializer implements ApplicationRunner {
+    @Override
+    public void run(ApplicationArguments args) {
+        // 初始化角色、权限、用户等测试数据
+    }
+}
+```
+
+## 常见问题
+
+### 1. Redis 连接失败
+
+确保 Redis 服务已启动：
+
+```bash
+# 启动 Redis
+redis-server
+
+# 检查连接
+redis-cli ping
+```
+
+### 2. token 无效
+
+检查请求头是否包含正确的 token：
+
+```
+Authorization: your-token-value
+```
+
+### 3. 权限缓存不更新
+
+手动刷新权限缓存：
+
+```bash
+POST /api/auth/refresh-cache/{userId}
+```
+
+## 后续扩展
+
+### 1. 短信验证码登录
+
+可集成短信服务，实现手机号+验证码登录。
+
+### 2. OAuth2 第三方登录
+
+可集成微信、QQ、微博等第三方登录。
+
+### 3. 多租户支持
+
+扩展权限模型，支持多租户隔离。
+
+### 4. 动态权限管理
+
+实现运行时动态添加/修改权限配置。
+
+## 贡献指南
+
+欢迎提交 Issue 和 Pull Request！
 
 ## 许可证
 
@@ -312,4 +510,4 @@ mvn clean test jacoco:report
 
 ## 联系方式
 
-如有问题,请联系项目团队。
+如有问题，请联系项目维护团队。

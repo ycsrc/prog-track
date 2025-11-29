@@ -1,61 +1,64 @@
 package com.project.management.entity;
 
-import com.baomidou.mybatisplus.annotation.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import javax.persistence.*;
 import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 /**
  * 角色实体
  */
+@Entity
+@Table(name = "sys_role")
 @Data
-@TableName("sys_role")
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
 public class Role implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
-    /**
-     * 角色ID
-     */
-    @TableId(type = IdType.AUTO)
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /**
-     * 角色名称
-     */
-    private String roleName;
-
-    /**
-     * 角色编码
-     */
+    @Column(nullable = false, unique = true, length = 50)
     private String roleCode;
 
-    /**
-     * 角色描述
-     */
+    @Column(nullable = false, length = 100)
+    private String roleName;
+
+    @Column(length = 200)
     private String description;
 
-    /**
-     * 状态:0-禁用,1-启用
-     */
-    private Integer status;
+    @ManyToMany(fetch = FetchType.EAGER)
+    @JoinTable(
+        name = "sys_role_permission",
+        joinColumns = @JoinColumn(name = "role_id"),
+        inverseJoinColumns = @JoinColumn(name = "permission_id")
+    )
+    private Set<Permission> permissions = new HashSet<>();
 
-    /**
-     * 删除标记:0-未删除,1-已删除
-     */
-    @TableLogic
-    private Integer deleted;
-
-    /**
-     * 创建时间
-     */
-    @TableField(fill = FieldFill.INSERT)
+    @Column(name = "create_time", updatable = false)
     private LocalDateTime createTime;
 
-    /**
-     * 更新时间
-     */
-    @TableField(fill = FieldFill.INSERT_UPDATE)
+    @Column(name = "update_time")
     private LocalDateTime updateTime;
+
+    @PrePersist
+    protected void onCreate() {
+        createTime = LocalDateTime.now();
+        updateTime = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updateTime = LocalDateTime.now();
+    }
 }

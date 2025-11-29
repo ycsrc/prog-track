@@ -4,7 +4,8 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 /**
- * 项目管理系统主应用
+ * 双界面项目管理系统 - 主应用程序
+ * Dual Interface Project Management System
  */
 @SpringBootApplication
 public class ProjectManagementApplication {

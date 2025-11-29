@@ -1,36 +1,47 @@
 spring:
+  # 开发环境数据源配置
   datasource:
-    driver-class-name: com.mysql.cj.jdbc.Driver
-    url: jdbc:mysql://localhost:3306/progtrack?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
-    username: root
-    password: root
-    hikari:
-      minimum-idle: 5
-      maximum-pool-size: 20
-      auto-commit: true
-      idle-timeout: 30000
-      pool-name: ProgTrackHikariCP
-      max-lifetime: 1800000
-      connection-timeout: 30000
-      connection-test-query: SELECT 1
+    url: jdbc:h2:mem:testdb
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: 
+  
+  # H2控制台配置
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  
+  # JPA配置
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: true
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.H2Dialect
+        format_sql: true
 
-  data:
-    redis:
-      host: localhost
-      port: 6379
-      password: 
-      database: 0
-      timeout: 6000ms
-      lettuce:
-        pool:
-          max-active: 8
-          max-wait: -1ms
-          max-idle: 8
-          min-idle: 0
+  # Redis配置（开发环境）
+  redis:
+    host: localhost
+    port: 6379
+    password: 
+    database: 0
 
+# Sa-Token配置（开发环境）
+sa-token:
+  # 开发环境token有效期设置短一些便于测试
+  timeout: 3600
+  activity-timeout: 900
+  is-log: true
+
+# 日志配置（开发环境）
 logging:
-  file:
-    name: logs/progtrack-dev.log
   level:
-    com.progtrack: DEBUG
-    com.progtrack.mapper: DEBUG
+    root: INFO
+    com.project.management: DEBUG
+    org.springframework.web: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    cn.dev33.satoken: DEBUG
