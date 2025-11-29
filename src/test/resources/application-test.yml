@@ -8,6 +8,24 @@ spring:
     init:
       mode: always
       schema-locations: classpath:schema-test.sql
+  data:
+    redis:
+      host: localhost
+      port: 6370
+      timeout: 3000ms
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+
+# Sa-Token配置
+sa-token:
+  token-name: Authorization
+  timeout: 86400
+  activity-timeout: -1
+  is-concurrent: true
+  is-share: false
+  token-style: uuid
 
 mybatis-plus:
   configuration:
@@ -22,3 +40,5 @@ mybatis-plus:
 logging:
   level:
     com.project.management: debug
+    org.springframework.data.redis: warn
+    redis.embedded: warn

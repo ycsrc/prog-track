@@ -2,17 +2,28 @@
 
 ## 项目概述
 
-本项目是一个双界面项目管理系统，集成了 Sa-Token、Redis、Hutool 和审计日志功能，提供完整的认证、授权和缓存解决方案。
+本项目是一个双界面项目管理系统，集成了 Sa-Token、Redis、Hutool 和审计日志功能，提供完整的认证、授权和缓存解决方案。系统基于RBAC权限模型，支持灵活的角色权限管理。
 
 ## 技术栈
 
+### 核心框架
 - **Spring Boot 2.7.18** - 应用框架
 - **Sa-Token 1.37.0** - 认证授权框架
+- **Spring Data JPA** - 数据持久化
 - **Redis** - 会话与权限缓存
 - **Hutool 5.8.23** - Java工具库
-- **Spring Data JPA** - 数据持久化
 - **Logback** - 日志框架（支持审计日志）
-- **MySQL/H2** - 数据库
+
+### 数据库
+- **MySQL 8.0.33** - 生产环境数据库
+- **H2 Database** - 测试环境内存数据库
+
+### 测试框架
+- **JUnit 5 (Jupiter)** - 单元测试框架
+- **Mockito** - Mock测试框架
+- **AssertJ** - 流式断言库
+- **Spring Boot Test** - Spring集成测试
+- **Embedded Redis** - 内嵌Redis测试服务
 
 ## 核心功能
 
@@ -402,6 +413,201 @@ sa-token:
 - `/static/**` - 静态资源
 - `/public/**` - 公共资源
 
+## 测试
+
+### 测试框架和工具
+
+项目集成了完整的测试框架，支持单元测试和集成测试：
+
+| 框架/工具 | 版本 | 用途 |
+|-----------|------|------|
+| JUnit 5 | 5.8.x | 单元测试框架 |
+| Mockito | 4.x | Mock测试框架 |
+| AssertJ | 3.x | 流式断言库 |
+| Spring Boot Test | 2.7.18 | Spring集成测试 |
+| H2 Database | - | 测试用内存数据库 |
+| Embedded Redis | 0.7.3 | 测试用嵌入式Redis |
+
+### 运行测试
+
+#### 运行所有测试
+
+```bash
+# 运行所有单元测试和集成测试
+mvn clean verify
+
+# 仅运行单元测试
+mvn test
+
+# 仅运行集成测试
+mvn failsafe:integration-test
+
+# 跳过测试
+mvn clean package -DskipTests
+```
+
+#### 运行特定测试
+
+```bash
+# 运行特定测试类
+mvn test -Dtest=RoleServiceTest
+
+# 运行特定测试方法
+mvn test -Dtest=RoleServiceTest#testCreateRole
+
+# 运行多个测试类
+mvn test -Dtest=RoleServiceTest,PermissionServiceTest
+
+# 运行集成测试
+mvn test -Dtest=*IntegrationTest
+```
+
+### 测试覆盖
+
+#### 单元测试
+
+项目包含以下核心模块的单元测试：
+
+1. **Service层测试**：
+   - `RoleServiceTest` - 角色CRUD操作测试
+   - `PermissionServiceTest` - 权限CRUD操作测试
+   - `UserServiceTest` - 用户CRUD操作测试
+   - `AuthServiceTest` - 认证服务测试
+   - `PermissionCacheServiceTest` - 权限缓存服务测试
+
+2. **Mapper层测试**：
+   - `RoleMapperTest` - 角色数据访问测试
+   - `PermissionMapperTest` - 权限数据访问测试
+   - `UserMapperTest` - 用户数据访问测试
+
+#### 集成测试
+
+1. **AuthenticationIntegrationTest** - 认证集成测试
+   - 完整登录流程测试
+   - 登出流程测试
+   - Token验证测试
+   - 权限缓存刷新测试
+   - 会话保持测试
+
+2. **RBACIntegrationTest** - RBAC权限集成测试
+   - 角色CRUD完整流程测试
+   - 权限缓存读写删除测试
+   - 角色权限关联测试
+   - 数据库持久化验证
+
+### 测试配置
+
+测试环境使用独立配置文件 `src/test/resources/application-test.yml`：
+
+```yaml
+spring:
+  datasource:
+    driver-class-name: org.h2.Driver
+    url: jdbc:h2:mem:test
+  data:
+    redis:
+      host: localhost
+      port: 6370  # 嵌入式Redis使用不同端口
+```
+
+特点：
+- 使用H2内存数据库，无需外部MySQL
+- 使用嵌入式Redis，测试时自动启动
+- 每次测试后自动清理数据
+- 快速执行，不依赖外部服务
+
+### 测试示例
+
+#### 单元测试示例（使用Mockito）
+
+```java
+@ExtendWith(MockitoExtension.class)
+class AuthServiceTest {
+    
+    @Mock
+    private UserService userService;
+    
+    @Mock
+    private PermissionCacheService permissionCacheService;
+    
+    @InjectMocks
+    private AuthService authService;
+    
+    @Test
+    @DisplayName("用户登录 - 成功")
+    void testLogin_Success() {
+        // Given
+        when(userService.findByUsernameAndStatus("testuser", "ACTIVE"))
+            .thenReturn(Optional.of(testUser));
+        
+        // When
+        Map<String, Object> result = authService.login("testuser", "password");
+        
+        // Then
+        assertThat(result).isNotNull();
+        assertThat(result).containsKey("tokenValue");
+    }
+}
+```
+
+#### 集成测试示例（使用Spring Boot Test）
+
+```java
+@SpringBootTest
+@ActiveProfiles("test")
+@Import(EmbeddedRedisConfig.class)
+class AuthenticationIntegrationTest {
+    
+    @Autowired
+    private AuthService authService;
+    
+    @Test
+    @DisplayName("用户登录 - 完整流程测试")
+    void testLoginFlow() {
+        // When - 执行登录
+        Map<String, Object> loginResult = authService.login("testuser", "password");
+        
+        // Then - 验证登录结果
+        assertThat(loginResult).isNotNull();
+        assertThat(loginResult).containsKey("userId");
+        assertThat(loginResult).containsKey("tokenValue");
+        assertThat(StpUtil.isLogin()).isTrue();
+    }
+}
+```
+
+### 查看测试报告
+
+测试完成后，报告位于：
+- **单元测试报告**: `target/surefire-reports/`
+- **集成测试报告**: `target/failsafe-reports/`
+
+```bash
+# 在浏览器中查看HTML报告
+open target/surefire-reports/index.html     # macOS
+xdg-open target/surefire-reports/index.html # Linux
+start target/surefire-reports/index.html    # Windows
+```
+
+### CI/CD集成
+
+项目配置了Maven插件支持CI/CD流程：
+
+```bash
+# CI命令（包含所有测试）
+mvn clean verify
+
+# 成功条件
+# - 所有单元测试通过
+# - 所有集成测试通过
+# - 代码编译成功
+```
+
+Maven配置：
+- `maven-surefire-plugin` - 运行单元测试
+- `maven-failsafe-plugin` - 运行集成测试
+- 测试失败会终止构建
+
 ## 开发建议
 
 ### 1. 密码加密
@@ -500,9 +706,23 @@ POST /api/auth/refresh-cache/{userId}
 
 实现运行时动态添加/修改权限配置。
 
+## 文档
+
+项目提供了完整的文档支持：
+
+- 📘 [RBAC权限设计与用例](docs/RBAC权限设计与用例.md) - 详细的权限模型设计和使用说明
+- 🚀 [项目启动说明](docs/项目启动说明.md) - 完整的环境配置和启动指南
+- 📋 [业务需求文档](docs/requirements.md) - 系统业务需求和功能说明
+
 ## 贡献指南
 
 欢迎提交 Issue 和 Pull Request！
+
+提交代码前请确保：
+1. 所有测试通过：`mvn clean verify`
+2. 代码符合规范（如配置Checkstyle）
+3. 添加必要的单元测试
+4. 更新相关文档
 
 ## 许可证
 
