@@ -2,6 +2,18 @@
 node_modules/
 vendor/
 
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
+
 # Build outputs
 dist/
 build/
@@ -12,6 +24,7 @@ __pycache__/
 *.jar
 *.war
 *.ear
+!.mvn/wrapper/maven-wrapper.jar
 
 # IDE and editor files
 .vscode/
@@ -36,6 +49,18 @@ coverage/
 htmlcov/
 .coverage
 .pytest_cache/
+
+# Maven
+target/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+.mvn/wrapper/maven-wrapper.jar
 
 # OS files
 Thumbs.db
